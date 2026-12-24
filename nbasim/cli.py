@@ -1,4 +1,4 @@
-"""Command line: python -m nbasim sync | import-ratings | today | game | fit | backtest"""
+"""Command line: python -m nbasim sync | export | import-ratings | today | game | fit | backtest"""
 from __future__ import annotations
 
 import argparse
@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from . import backtest, espn, history, model, sim, sources, store
+from . import backtest, espn, export, history, model, sim, sources, store
 from .engine import Engine, injured
 from .teams import normalize
 
@@ -30,6 +30,11 @@ def cmd_sync(a):
     print(f"Fetched {r['fetched']} games, {len(r['failed'])} failed")
     for g, why in r["failed"][:10]:
         print(f"  {g}: {why}")
+
+
+def cmd_export(a):
+    d = export.export(a.file, _today())
+    print(f"Saved {a.file}: {len(d['games'])} games, {len(d['players'])} players, results through {d['through']}")
 
 
 def cmd_import(a):
@@ -113,6 +118,7 @@ def main(argv=None):
     add("sync", cmd_sync, "download new results, box scores and lines")
     add("import-ratings", cmd_import, "import downloaded DunksAndThrees CSVs").add_argument(
         "files", nargs="+", type=Path)
+    add("export", cmd_export, "write the browser app's data").add_argument("file", type=Path)
     t = add("today", cmd_today, "simulate every game on a date")
     g = add("game", cmd_game, "simulate one matchup")
     for p in (t, g):
