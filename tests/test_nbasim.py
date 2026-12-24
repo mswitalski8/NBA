@@ -98,6 +98,17 @@ def test_absent_player_changes_lineup(replayed):
     assert st.baseline_minutes("BOS")[star] == pytest.approx(36, abs=0.1)
 
 
+def test_season_opener_uses_last_seasons_team(replayed):
+    st = replayed[0][1].snapshot()
+    st.season += 1
+    star = TEAMS.index("BOS") * 100
+    assert st.roster("BOS") == []
+    mins = st.expected_minutes("BOS")
+    assert star in mins and sum(mins.values()) == pytest.approx(240)
+    assert np.abs(st.lineup_delta("BOS", mins)).max() < 2  # an empty lineup gives about 24
+    assert star not in st.expected_minutes("BOS", out={star})
+
+
 def test_dnt_files_and_defensive_sign(replayed, tmp_path):
     st = replayed[0][1]
     pd.DataFrame({"season": 2027, "date": "2026-12-25", "team_alias": TEAMS, "ortg": 1.0, "drtg": 2.0}

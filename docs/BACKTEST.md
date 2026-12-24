@@ -21,7 +21,7 @@ lines in ESPN's feed. Reproduce with `python -m nbasim backtest` (later games wi
 - The backtest knows which rotation players sat out, but not their minutes. A bettor often learns
   this late. Without any lineup news, the average margin miss is 11.34.
 - For the same reason, closing line value from the main backtest is flattering. Without lineup news,
-  the line moved toward the model by 0.6 points on spreads where they differed by 2 or more.
+  the line moved toward the model by 0.7 points on spreads where they differed by 2 or more.
 - This season was scored before and after two fixes (scoring drift, bench minutes). Both were chosen
   on earlier seasons. The first version scored 11.07 on margins and 14.89 on totals.
 - DunksAndThrees ratings have not been backtested. That needs files saved before each game.

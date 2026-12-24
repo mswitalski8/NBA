@@ -174,10 +174,17 @@ class State:
 
     def expected_minutes(self, team: str, out: set[int] = frozenset(),
                          extra: set[int] = frozenset()) -> dict[int, float]:
-        """Today's minutes: everyone available, at recent minutes, fitted to 240."""
+        """Today's minutes: everyone available, at recent minutes, fitted to 240.
+
+        Before a team's first game of a season nobody has played for it yet, so
+        unless `extra` names the players, last season's team is assumed.
+        """
         base = self.baseline_minutes(team)
         mins = {}
-        for p in set(self.roster(team)) | set(extra):
+        ids = set(self.roster(team)) | set(extra)
+        if not ids:
+            ids = {p for p, t in self.last_team.items() if t == team and self.last_seen[p] == self.season - 1}
+        for p in ids:
             if p in out:
                 continue
             m = self.minutes_when_active(p)
