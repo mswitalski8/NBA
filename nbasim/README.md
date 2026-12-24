@@ -35,6 +35,7 @@ The EPM file has no date inside, so its age is taken from the file's modified ti
 | `model.py`, `params.json` | Fitted adjustments and expected scores |
 | `sim.py` | Monte Carlo simulation, market probabilities, expected value |
 | `engine.py` | Single entry point for an app |
+| `export.py` | Writes the browser app's data (`python -m nbasim export FILE`) |
 | `backtest.py` | Scoring against betting lines |
 
 See `docs/SPEC_CHANGES.md` for departures from the spec and `docs/BACKTEST.md` for accuracy.

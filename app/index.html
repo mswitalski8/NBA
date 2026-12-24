@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NBA game sims</title>
+<meta name="claude:search" content="An NBA game simulator. Pick an upcoming game or any matchup, sit players or change minutes, enter betting lines, and see simulated scores, win chances, spreads and totals. Ratings files can be loaded from CSV downloads. A split scoreboard in both teams' colors shows the spread of simulated margins.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141210);--ink:light-dark(#1b1613,#f4eee8);--soft:light-dark(#645a53,#b3a89f);--line:light-dark(#ddd5cd,#3a342f);--field:light-dark(#f6f1ec,#221e1b);--hot:light-dark(#b8430f,#ff8a4c);--hotbg:light-dark(#b8430f,#c9501a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-inline:max(16px,calc((100vw - 1200px)/2));padding-block:24px}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:34px}h2{font-size:27px;margin-bottom:6px}h3{font-size:22px}
+p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft)}small{font-size:14px}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+header p{margin:4px 0 0}
+button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:6px 12px}
+button{cursor:pointer;font-weight:600}button[aria-pressed=true],button.main{background:var(--hotbg);border-color:var(--hotbg);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+label.row{display:flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--hot)}
+.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-block:12px}
+.warn{border:2px solid var(--hot);border-radius:6px;padding:10px 14px;margin:12px 0 0}
+#slate{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px;margin-top:12px}
+.game{display:grid;grid-template-columns:1fr auto auto;gap:0 12px;text-align:left;padding:10px 14px;font-weight:500;line-height:1.4}
+.game b{font:700 21px/1.25 "Barlow Condensed",sans-serif}.game .top{grid-column:1/-1;font-size:14px}
+.game[aria-pressed=true] .soft{color:#fff}
+#board{color:#fff;background:linear-gradient(90deg,var(--away) 50%,var(--home) 50%);padding-block:22px 16px}
+#board h2{font-size:clamp(22px,4vw,34px);margin:0}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,64px)}
+.sides>div:first-child{text-align:right}
+.score{font:700 clamp(72px,17vw,168px)/.9 "Barlow Condensed",sans-serif}
+.win{font-size:clamp(16px,2.4vw,21px);font-weight:600}
+#hist{position:relative;height:clamp(110px,18vw,190px);margin-top:30px;border-bottom:2px solid #fff;display:flex;align-items:flex-end}
+#hist i{flex:1;background:#fff;opacity:.88;margin-inline:1px;min-height:0}
+#hist::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #fff}
+#hist .mark{position:absolute;top:-24px;bottom:0;border-left:3px dashed #ffd23f;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;padding-left:6px}
+#hist .mark span{background:#1b1613;color:#ffd23f;padding:2px 7px;border-radius:4px}
+#hist .mark.flip{border-left:0;border-right:3px dashed #ffd23f;padding:0 6px 0 0;transform:translateX(-100%)}
+.ticks{position:relative;height:24px;font-size:14px}.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:32px 48px}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;font-weight:600;color:var(--soft);vertical-align:bottom;line-height:1.25}th:first-child,td:first-child{text-align:left}td:last-child,th:last-child{padding-right:0}
+td input{width:76px;text-align:right;padding-inline:8px}.fields input:not([type=checkbox]){width:112px}
+tr.group td{border-top:2px solid var(--ink)}tr.off td{color:var(--soft)}tr.off .nm{text-decoration:line-through}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.tag{font-size:13px;font-weight:600;color:var(--hot);display:block}
+td label.row{font-size:16px;font-weight:500;line-height:1.25}
+#bets,#why,#files{max-width:860px}
+.alt{background:var(--field)}.alt input,.alt select,.alt button:not([aria-pressed=true],.main){background:var(--bg)}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}#drop.over{border-color:var(--hot)}
+#pick{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0}#pick:focus-visible+label{outline:3px solid var(--hot)}
+label.btn{font-size:16px;background:var(--hotbg);color:#fff;padding:9px 16px;border-radius:6px;cursor:pointer;min-height:44px;align-content:center}
+[hidden]{display:none!important}
+@media(max-width:480px){th,td{padding-right:5px}td input{width:64px}#bets{font-size:15px}.nofit{display:none}}
+</style></head><body>
+<header class="band">
+  <div><h1>NBA game sims</h1><p id="fresh" class="soft" role="status">Loading games and ratings…</p></div>
+  <div><small class="soft">Ratings</small><div class="seg" id="source"><button data-v="dnt">DunksAndThrees</button><button data-v="box">Box scores</button></div></div>
+</header>
+<main id="app" hidden>
+  <section class="band" style="padding-top:0">
+    <div id="alerts"></div>
+    <div class="seg" id="days" style="margin-top:12px"></div>
+    <div id="slate"></div>
+    <div id="custom" class="fields" hidden>
+      <label>Away<select id="c-away"></select></label><label>Home<select id="c-home"></select></label>
+      <label>Date<input id="c-date" type="date" style="width:auto"></label>
+      <label class="row"><input id="c-neutral" type="checkbox">Neutral court</label>
+    </div>
+  </section>
+  <p id="problem" class="band warn" role="alert" hidden style="max-width:none"></p>
+  <div id="result">
+  <section id="board" class="band" aria-live="off">
+    <div class="sides"><div><h2 id="a-name"></h2><div class="score" id="a-score"></div><div class="win" id="a-win"></div></div>
+      <div><h2 id="h-name"></h2><div class="score" id="h-score"></div><div class="win" id="h-win"></div></div></div>
+    <div id="hist" role="img"></div><div class="ticks" id="ticks"></div>
+  </section>
+  <section class="band">
+    <div class="under"><p id="headline" style="margin:0"></p>
+      <div class="seg"><select id="sims" aria-label="Number of simulations"><option value="10000">10,000 sims</option><option value="50000">50,000 sims</option><option value="100000">100,000 sims</option></select>
+      <button id="again" class="main">Run again</button><button id="reset">Reset changes</button></div></div>
+  </section>
+  <section class="band alt"><h2>Bets</h2>
+    <p><strong>A gap here is not a proven bet.</strong> On 453 games this season, betting whenever the model differed from the line went 93-86 on spreads (a 0.6% loss) and 114-130 on totals (a 10.8% loss). That test used box-score ratings. DunksAndThrees ratings haven't been tested yet.</p>
+    <div class="cols" style="grid-template-columns:minmax(0,1fr)">
+      <div><div class="fields" id="lines"></div><p class="soft" id="book"></p>
+      <table id="bets"><thead><tr><th>Bet</th><th>Odds</th><th>Model chance</th><th>Break-even</th><th>Per $100 if model is right</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section class="band"><h2>Lineups</h2><p class="soft">Untick anyone who won't play, or type minutes to fix them. Everyone else's minutes adjust to fill the game.</p>
+    <div class="cols" id="lineups"></div></section>
+  <section class="band alt"><h2>How the score is built</h2><p class="soft">Points per 100 possessions. Each team's column adds up to its expected scoring rate.</p>
+    <table id="why"><thead></thead><tbody></tbody></table></section>
+  </div>
+  <section class="band"><h2>Ratings files</h2>
+    <p>Download the team ratings and EPM data from DunksAndThrees, then add both files here. Every dated file is kept, so the ratings can be tested against results later.</p>
+    <div id="drop"><input id="pick" type="file" multiple accept=".csv,text/csv"><label class="btn" for="pick">Add files</label><span class="soft">or drop them here</span></div>
+    <p id="filemsg" role="status" style="margin-top:12px"></p>
+    <table id="files"><thead><tr><th>File</th><th>Date</th><th>Added</th><th></th></tr></thead><tbody></tbody></table>
+    <p id="unmatched" class="soft" style="margin-top:12px"></p></section>
+</main>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>
