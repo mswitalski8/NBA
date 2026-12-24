@@ -319,7 +319,7 @@ function open(state) {
     $('c-away').value = ui.custom.away; $('c-home').value = ui.custom.home; $('c-date').value = ui.custom.date; $('c-neutral').checked = ui.custom.neutral;
     $('sims').value = ui.sims; $('app').hidden = false; all();
     // A refresh saved while the page is open shows up without a reload.
-    db.doc('league/state').onSnapshot(async s => { if (s.exists && s.data().updated !== L.updated) { open(s.data()); await loadDnt(); all(); } });
+    db.doc('league/state').onSnapshot(async s => { if (s.exists && s.data().updated !== L.updated) { open(s.data()); await loadDnt(); all(); } }, () => {});
   } catch (e) { $('fresh').textContent = `The app could not load: ${e.message}.`; }
   clearTimeout(slow);
 })();
