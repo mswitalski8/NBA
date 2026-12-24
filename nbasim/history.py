@@ -79,6 +79,14 @@ def game_table(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return g.sort_values(["date", "game_id"], ignore_index=True)
 
 
+def upcoming_dates(games: pd.DataFrame) -> dict[str, list[str]]:
+    """Dates of each team's scheduled games."""
+    g = games[games.status == "STATUS_SCHEDULED"]
+    both = pd.concat([g[["home", "date"]].set_axis(["team", "date"], axis=1),
+                      g[["away", "date"]].set_axis(["team", "date"], axis=1)])
+    return {t: sorted(set(d)) for t, d in both.groupby("team").date}
+
+
 @dataclass
 class State:
     """Everything known after the last date added."""
@@ -93,6 +101,7 @@ class State:
     last_seen: dict = field(default_factory=dict)
     names: dict = field(default_factory=dict)
     last_game: dict = field(default_factory=dict)
+    upcoming: dict = field(default_factory=dict)  # team -> dates of games not yet played
     league_rates: np.ndarray | None = None
 
     # ---- ratings -------------------------------------------------------
@@ -185,8 +194,13 @@ class State:
 
     # ---- schedule ------------------------------------------------------
     def rest_days(self, team: str, day: str) -> int:
-        """Off days before this game: 0 = back-to-back. Capped at 3."""
-        prev = self.last_game.get(team)
+        """Off days before this game: 0 = back-to-back. Capped at 3.
+
+        Scheduled games before `day` count, so a game several days ahead sees
+        the ones the team still has to play first.
+        """
+        before = [d for d in self.upcoming.get(team, ()) if d < day]
+        prev = max([self.last_game[team]] * (team in self.last_game) + before, default=None)
         if prev is None:
             return 3
         return min(3, (Date.fromisoformat(day) - Date.fromisoformat(prev)).days - 1)

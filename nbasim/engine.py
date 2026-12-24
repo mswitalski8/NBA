@@ -16,6 +16,7 @@ class Engine:
         self.data = store.load(db)
         self.params = params or model.Params.load()
         self.features, self.state = history.replay(self.data)
+        self.state.upcoming = history.upcoming_dates(self.data["games"])
         t = model.expected_table(self.features, self.params)
         self.drift = model.scoring_drift(t.total_miss[t.season == self.state.season].to_numpy())
         self.source = {"box": BoxScoreSource, "dnt": DunksAndThreesSource}[source](self.state, self.params)
