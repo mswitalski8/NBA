@@ -72,6 +72,14 @@ def test_back_to_back_is_zero_off_days():
     assert [s.rest_days("BOS", d) for d in ("2026-01-11", "2026-01-12", "2026-01-20")] == [0, 1, 3]
 
 
+def test_rest_counts_scheduled_games():
+    games = pd.DataFrame([("BOS", "NY", "2026-12-26", "STATUS_SCHEDULED"), ("LAL", "BOS", "2026-12-29", "STATUS_SCHEDULED"),
+                          ("BOS", "MIA", "2026-12-28", "STATUS_POSTPONED")], columns=["home", "away", "date", "status"])
+    s = history.State(cfg=history.RatingConfig(), last_game={"BOS": "2026-12-23"},
+                      upcoming=history.upcoming_dates(games))
+    assert [s.rest_days("BOS", d) for d in ("2026-12-24", "2026-12-26", "2026-12-27", "2026-12-29")] == [0, 2, 0, 2]
+
+
 def test_minutes_fit_keeps_starters_and_fills_from_bench():
     deep = history.fit_minutes({i: m for i, m in enumerate([36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16])})
     assert sum(deep.values()) == pytest.approx(240)
